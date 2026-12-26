@@ -109,6 +109,21 @@ for(let i=-worldRadius*2;i<=worldRadius*2;i++){const p=i*block/2;for(let k=-worl
 {const laneMesh=new THREE.InstancedMesh(boxGeo,mat('lane',0xb9c4c8),lanePlacements.length),dummy=new THREE.Object3D();
 lanePlacements.forEach((pl,idx)=>{dummy.position.set(pl.x,.045,pl.z);dummy.rotation.set(0,pl.rot,0);dummy.scale.set(.22,.025,3);dummy.updateMatrix();laneMesh.setMatrixAt(idx,dummy.matrix)});
 laneMesh.instanceMatrix.needsUpdate=true;laneMesh.receiveShadow=true;city.add(laneMesh)}
+// Zebra crossings at every major junction, rendered in one instanced batch.
+{
+ const stripes=[],crossMat=new THREE.MeshStandardMaterial({color:0xd8e1e2,roughness:.78,metalness:0});
+ for(let ix=-worldRadius;ix<=worldRadius;ix++)for(let iz=-worldRadius;iz<=worldRadius;iz++){
+  const x=ix*block,z=iz*block,offset=roadWidth/2+1.05;
+  for(let side of[-1,1])for(let k=0;k<8;k++){
+   const lane=-4.9+k*1.4;
+   stripes.push({x:x+lane,z:z+side*offset,rot:0});
+   stripes.push({x:x+side*offset,z:z+lane,rot:Math.PI/2});
+  }
+ }
+ const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.035,.72),crossMat,stripes.length),dummy=new THREE.Object3D();
+ stripes.forEach((p,i)=>{dummy.position.set(p.x,.065,p.z);dummy.rotation.y=p.rot;dummy.scale.set(1.05,1,.82);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});
+ mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;city.add(mesh);
+}
 // District blocks with non-identical silhouettes, roof equipment and window textures.
 const buildingMats=[0x344452,0x43515c,0x263b4b,0x50545c,0x334c59,0x625c59].map((c,i)=>new THREE.MeshStandardMaterial({color:c,map:facadeTexture,bumpMap:facadeTexture.userData.bumpMap,bumpScale:.035,roughness:.86,metalness:.06}));
 for(let gx=-worldRadius;gx<worldRadius;gx++)for(let gz=-worldRadius;gz<worldRadius;gz++){
