@@ -98,7 +98,7 @@ function makePerson(coat,skin=0xb98368){
  for(const x of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.52,2,5),mat('pants'+coat,0x182330));leg.position.set(x,.42,0);g.add(leg)}
  return g;
 }
-const player=makePerson(0x1c3e56,0xd5a27e);scene.add(player);player.position.set(0,0,18);
+const player=makePerson(0x1c3e56,0xd5a27e);scene.add(player);player.position.set(0,0,18);\nconst emitter=box(player,.16,.18,.52,neonCyan,.48,1.22,.28,false);
 const npcs=[];
 const npcColors=[0x9b465a,0x456c68,0x9a8255,0x43577d,0x69517c,0x7b654f];
 for(let i=0;i<(lowPower?10:22);i++){const p=makePerson(npcColors[i%npcColors.length],i%2?0xc18e70:0xd7ae91);p.position.set((seeded(i,21)-.5)*190,0,(seeded(i,31)-.5)*190);p.userData={phase:seeded(i,4)*6.28,speed:.4+seeded(i,8)*.55,origin:p.position.clone()};scene.add(p);npcs.push(p)}
@@ -139,40 +139,15 @@ function interact(){
  toast('NO INTERACTION IN RANGE');
 }
 $('#interact')?.addEventListener('click',interact);addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&started)interact()});
-function pulse(){if(!started||activeCar)return;const glow=new THREE.Mesh(new THREE.SphereGeometry(.5,10,8),new THREE.MeshBasicMaterial({color:0x55eaff,wireframe:true,transparent:true,opacity:.85}));glow.position.copy(player.position).y+=1;scene.add(glow);let s=.5;const tick=()=>{s+=.42;glow.scale.setScalar(s);glow.material.opacity=Math.max(0,1-s/9);if(s<9)requestAnimationFrame(tick);else{scene.remove(glow);glow.geometry.dispose();glow.material.dispose()}};tick();toast('NEURAL PULSE // SCAN');}
-$('#start-button').addEventListener('click',()=>{started=true;$('#intro-card').style.display='none';toast('WELCOME BACK TO TOKYO, REN.')});
-const clock=new THREE.Clock();
-function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
- marker.position.y=Math.sin(elapsed*2)*.16;ring.rotation.z=elapsed*.55;
- for(const p of npcs){const u=p.userData;const a=elapsed*.22*u.speed+u.phase;p.position.x=u.origin.x+Math.sin(a)*2.5;p.position.z=u.origin.z+Math.cos(a*.8)*2.5;p.rotation.y=Math.atan2(Math.cos(a)*u.speed,-Math.sin(a*.8)*u.speed)}
- if(started){
-  const f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.y;
-  const r=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
-  if(activeCar){
-   const v=activeCar.userData;v.speed=THREE.MathUtils.damp(v.speed,f*23,1.9,dt);v.angle+=(r*1.45*dt)*(Math.abs(v.speed)>.5?Math.sign(v.speed):1);activeCar.rotation.y=v.angle;
-   const next=activeCar.position.clone().add(new THREE.Vector3(Math.sin(v.angle),0,Math.cos(v.angle)).multiplyScalar(v.speed*dt));
-   if(Math.abs(next.x)<worldRadius*block-10&&Math.abs(next.z)<worldRadius*block-10){activeCar.position.copy(next)}
-   player.position.copy(activeCar.position);player.position.y=0;
-   $('#interaction').textContent='DRIVING // TAP ACT TO EXIT';
-  }else{
-   const v=new THREE.Vector3(r,0,f);if(v.lengthSq()>1)v.normalize();
-   const fw=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading)),rt=new THREE.Vector3(Math.cos(heading),0,-Math.sin(heading));
-   const dir=rt.multiplyScalar(v.x).add(fw.multiplyScalar(v.z));
-   player.position.addScaledVector(dir,(sprint?10:5.8)*dt);
-   player.position.x=THREE.MathUtils.clamp(player.position.x,-worldRadius*block+8,worldRadius*block-8);
-   player.position.z=THREE.MathUtils.clamp(player.position.z,-worldRadius*block+8,worldRadius*block-8);
-   if(dir.lengthSq()>.01)player.rotation.y=Math.atan2(dir.x,dir.z);
-   const closeCar=cars.some(c=>player.position.distanceTo(c.position)<4.2);
-   $('#interaction').textContent=closeCar?'TAP ACT TO ENTER VEHICLE':(!done&&player.position.distanceTo(marker.position)<4.5?'TAP ACT TO INVESTIGATE':'EXPLORE TOKYO // FIND THE SIGNAL');
-  }
- }
- const focus=activeCar?activeCar.position:player.position;
- const target=new THREE.Vector3(focus.x,2.25,focus.z);
- const offset=new THREE.Vector3(Math.sin(heading)*9,5.3,Math.cos(heading)*9);
- camera.position.lerp(target.clone().add(offset),1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+pitch*2,target.z-2);
- renderer.render(scene,camera);
+const shots=[];
+function pulse(){
+ if(!started||activeCar)return;
+ const origin=player.position.clone().add(new THREE.Vector3(0,1.25,0));
+ const dir=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
+ const orb=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),new THREE.MeshBasicMaterial({color:0x68faff}));
+ const halo=new THREE.Mesh(new THREE.SphereGeometry(.34,8,6),new THREE.MeshBasicMaterial({color:0x1bc9ed,wireframe:true,transparent:true,opacity:.55}));
+ const bolt=new THREE.Group();bolt.add(orb,halo);bolt.position.copy(origin);scene.add(bolt);
+ shots.push({mesh:bolt,dir,life:1.7});toast('ION PULSE // FICTIONAL ENERGY TOOL');
 }
-animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,lowPower?1:1.5));renderer.setSize(innerWidth,innerHeight)});
-setTimeout(()=>$('#loading').classList.add('hidden'),1600);
+$('#pulse')?.addEventListener('pointerdown',pulse);
+
