@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Download game module
-        run: curl --fail --location https://raw.githubusercontent.com/mansh9869-lang/Tokyo-neon-rebellion-/main/game.js --output game.js
+      - name: Download game module (pushed commit or PR head)
+        run: curl --fail --location "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.pull_request.head.sha || github.sha }}/game.js" --output game.js
       - name: Check game module syntax
         run: node --input-type=module --check < game.js

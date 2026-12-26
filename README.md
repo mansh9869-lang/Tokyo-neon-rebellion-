@@ -30,14 +30,17 @@ Serve this folder with a static HTTP server. ES modules require HTTP; opening in
 ## Story
 Ren Takahashi returns to Vice City’s Shinjuku district after a mysterious bank incident. A hidden memory fragment leads him to Akira Mori, who warns that someone else is tracking the signal. The next lead points toward an abandoned metro terminal.
 
-## Automated validation
-- Latest render-scale cap expression corrected in the Update 0.4 adaptive quality controller.
-
-## Automated validation
-- GitHub Actions runs a Node.js ES-module syntax check on pushes and pull requests targeting `main`.
-
-## Update 0.5 engineering notes
+## Update 0.5 — stability & performance fixes
+- Fixed a runtime crash: NPC creation overwrote the character rig reference, which stopped rendering after the first frame. NPCs now keep their rig and stay in place while talking.
+- Desktop mouse-drag now rotates the camera (look was previously touch-only).
+- Lane markings, mountains and park trees are now instanced meshes (hundreds of draw calls removed). Add `?debug` to the URL and the FPS badge also shows the draw-call count.
+- NPCs no longer spawn inside buildings; per-frame vector allocations removed from the main loop; the scan pulse is pooled/reused.
+- CI now checks out the pushed/PR code and syntax-checks that code (previously it downloaded `main`, so pull requests were validated against the wrong file).
+- Mobile/low-power CSS disables expensive backdrop blur; loading screen now hides on the first rendered frame and shows an error if loading fails.
 - Fixed a resize inconsistency so viewport changes preserve the active adaptive render scale instead of unexpectedly increasing mobile GPU load.
 
+## Automated validation
+- GitHub Actions checks out the code and runs a Node.js ES-module syntax check on pushes and pull requests targeting `main`.
+
 ## Technical status
-This remains an evolving browser prototype, not a finished AAA open world. District visibility culling is not yet asynchronous asset streaming: the procedural city is still generated at startup, then distant groups are hidden to reduce rendering work. Collision is approximate and axis-aligned for buildings; vehicle collision uses a simplified circular footprint. Character animation is procedural. Browser runtime testing and physical-device profiling have not yet been completed. Performance has not been measured on a physical Oppo A3s.
+This remains an evolving browser prototype, not a finished AAA open world. District visibility culling is not yet asynchronous asset streaming: the procedural city is still generated at startup, then distant groups are hidden to reduce rendering work. Collision is approximate and axis-aligned for buildings; vehicle collision uses a simplified circular footprint. Character animation is procedural. Headless browser smoke testing (Playwright/Chromium) passes; physical-device profiling on an Oppo A3s has not yet been completed. Performance has not been measured on a physical Oppo A3s.
