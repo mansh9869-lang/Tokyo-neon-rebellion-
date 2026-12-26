@@ -167,26 +167,54 @@ const lampPoolMat=new THREE.MeshBasicMaterial({color:0xffca7a,transparent:true,o
 const lampPoolGeo=new THREE.CircleGeometry(3.4,20);lampPoolGeo.rotateX(-Math.PI/2);
 function addLampGlow(parent,x,y,z){const s=new THREE.Sprite(lampGlowMat);s.position.set(x,y,z);s.scale.set(4.2,4.2,1);parent.add(s);const p=new THREE.Mesh(lampPoolGeo,lampPoolMat);p.position.set(x,.06,z);parent.add(p)}
 for(let i=-7;i<=7;i+=2){streetLamp(i*block+10,9);streetLamp(9,i*block+10)}
-// Character model, deliberately low-poly but layered with clothing and silhouette detail.
-const personGeos={torso:new THREE.CapsuleGeometry(.43,.85,3,7),head:new THREE.SphereGeometry(.29,10,8),hair:new THREE.SphereGeometry(.3,8,6),leg:new THREE.CapsuleGeometry(.14,.52,2,5),arm:new THREE.CapsuleGeometry(.12,.48,2,5),hand:new THREE.SphereGeometry(.12,7,6)};
+// Character model: compact stylized human silhouette with layered streetwear and a readable face.
+const personGeos={torso:new THREE.CapsuleGeometry(.43,.78,4,9),head:new THREE.SphereGeometry(.29,14,12),hair:new THREE.SphereGeometry(.3,12,9),leg:new THREE.CapsuleGeometry(.145,.5,3,7),arm:new THREE.CapsuleGeometry(.13,.48,3,7),hand:new THREE.SphereGeometry(.115,9,7)};
 function makePerson(coat,skin=0xb98368){
- const g=new THREE.Group();const cloth=mat('coat'+coat,coat,.78),skinMat=mat('skin'+skin,skin,.85);
- const collar=new THREE.Mesh(new THREE.CylinderGeometry(.3,.36,.18,10),mat('coat'+coat,coat,.78));collar.position.y=1.82;g.add(collar);
- if(coat!==0x1c3e56){const pack=new THREE.Mesh(new THREE.BoxGeometry(.4,.55,.2),mat('pack'+coat,0x2a2f36,.85));pack.position.set(0,1.35,-.5);g.add(pack)}
- const torso=new THREE.Mesh(personGeos.torso,cloth);torso.position.y=1.28;g.add(torso);
- const head=new THREE.Mesh(personGeos.head,skinMat);head.position.y=2.05;g.add(head);
- const hair=new THREE.Mesh(personGeos.hair,mat('hair'+coat,0x171d28));hair.scale.set(1,.55,1);hair.position.y=2.23;g.add(hair);
- const limbs={legs:[],arms:[]};
- for(const x of [-.2,.2]){
-  const leg=new THREE.Group();leg.position.set(x,.86,0);
-  const mesh=new THREE.Mesh(personGeos.leg,mat('pants'+coat,0x182330));mesh.position.y=-.34;leg.add(mesh);g.add(leg);limbs.legs.push(leg);
-  const arm=new THREE.Group();arm.position.set(x<0?-.43:.43,1.62,0);
-  const sleeve=new THREE.Mesh(personGeos.arm,cloth);sleeve.position.y=-.31;arm.add(sleeve);
-  const hand=new THREE.Mesh(personGeos.hand,skinMat);hand.position.y=-.63;arm.add(hand);g.add(arm);limbs.arms.push(arm);
+ const g=new THREE.Group(),cloth=mat('coat'+coat,coat,.72,.04),skinMat=mat('skin'+skin,skin,.8),pants=mat('pants'+coat,0x172431,.82),trim=mat('trim'+coat,0x263744,.62,.12),hairMat=mat('hair'+coat,0x171b24,.9),shoeMat=mat('shoe'+coat,0x101820,.65,.12);
+ const add=(geo,material,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m);return m};
+ // Neck, fitted jacket, inner shirt and waist layers.
+ add(new THREE.CylinderGeometry(.105,.13,.2,10),skinMat,0,1.83,0);
+ const torso=add(personGeos.torso,cloth,0,1.29,0,1.06,1.04,.88);
+ add(new THREE.BoxGeometry(.24,.72,.045),mat('shirt'+coat,0x25313a,.9),0,1.34,.386);
+ add(new THREE.BoxGeometry(.055,.7,.035),trim,0,1.34,.414);
+ for(const side of[-1,1]){
+  const lapel=add(new THREE.BoxGeometry(.17,.42,.055),trim,side*.14,1.64,.36,.8,1,.7);lapel.rotation.z=side*-.25;
+  add(new THREE.BoxGeometry(.28,.18,.12),cloth,side*.34,1.68,0,1,.8,1);
+  add(new THREE.BoxGeometry(.28,.22,.09),trim,side*.31,1.12,.34);
+  add(new THREE.BoxGeometry(.16,.23,.035),trim,side*.31,1.3,.397);
  }
- const nose=new THREE.Mesh(new THREE.ConeGeometry(.07,.16,6),skinMat);nose.rotation.x=Math.PI/2;nose.position.set(0,2.02,.3);g.add(nose);
- for(const sx of[-.2,.2]){const shoe=new THREE.Mesh(new THREE.BoxGeometry(.2,.1,.38),mat('shoe'+coat,0x11151c,.6));shoe.position.set(sx,.05,.05);g.add(shoe)}
- const belt=new THREE.Mesh(new THREE.CylinderGeometry(.44,.46,.14,10),mat('belt'+coat,0x14181f,.7));belt.position.y=.92;g.add(belt);
+ add(new THREE.CylinderGeometry(.445,.46,.12,12),trim,0,.91,0);
+ add(new THREE.BoxGeometry(.16,.1,.035),neonGold,0,.91,.46);
+ // Head shape, hair cap, side locks, ears, eyes and nose face forward along +Z.
+ add(personGeos.head,skinMat,0,2.08,0,1,1.08,.94);
+ const cap=add(personGeos.hair,hairMat,0,2.25,-.015,1.04,.58,1.02);
+ add(new THREE.BoxGeometry(.44,.09,.28),hairMat,0,2.29,.13);
+ for(const side of[-1,1]){
+  add(new THREE.BoxGeometry(.09,.25,.19),hairMat,side*.245,2.12,.02);
+  add(new THREE.SphereGeometry(.065,8,7),skinMat,side*.285,2.06,0);
+  add(new THREE.SphereGeometry(.035,8,6),mat('eyes'+coat,0x18212a,.35),side*.105,2.1,.267);
+  add(new THREE.BoxGeometry(.095,.025,.035),hairMat,side*.105,2.16,.27);
+ }
+ add(new THREE.ConeGeometry(.055,.13,7),skinMat,0,2.035,.29).rotation.x=Math.PI/2;
+ // Articulated limbs keep the existing procedural walk animation.
+ const limbs={legs:[],arms:[]};
+ for(const x of[-.205,.205]){
+  const leg=new THREE.Group();leg.position.set(x,.88,0);g.add(leg);
+  const upper=new THREE.Mesh(personGeos.leg,pants);upper.position.y=-.32;leg.add(upper);
+  const knee=new THREE.Mesh(new THREE.SphereGeometry(.15,9,7),trim);knee.position.y=-.55;leg.add(knee);
+  const shoe=new THREE.Mesh(new THREE.BoxGeometry(.23,.14,.43),shoeMat);shoe.position.set(0,-.73,.08);leg.add(shoe);
+  const sole=new THREE.Mesh(new THREE.BoxGeometry(.235,.035,.44),mat('sole'+coat,0x080d12,.9));sole.position.set(0,-.8,.08);leg.add(sole);
+  g.add(leg);limbs.legs.push(leg);
+  const arm=new THREE.Group();arm.position.set(x<0?-.46:.46,1.66,0);g.add(arm);
+  const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.19,9,7),cloth);shoulder.position.y=-.06;arm.add(shoulder);
+  const sleeve=new THREE.Mesh(personGeos.arm,cloth);sleeve.position.y=-.31;arm.add(sleeve);
+  const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.125,.13,.1,9),trim);cuff.position.y=-.53;arm.add(cuff);
+  const hand=new THREE.Mesh(personGeos.hand,skinMat);hand.position.y=-.64;arm.add(hand);
+  limbs.arms.push(arm);
+ }
+ // Small shoulder strap and back panel add depth without expensive geometry.
+ const strap=add(new THREE.BoxGeometry(.09,.9,.07),trim,.34,1.36,-.39);strap.rotation.z=-.16;
+ const back=add(new THREE.BoxGeometry(.38,.48,.16),mat('backpack'+coat,0x202b34,.9),0,1.34,-.45);
  g.userData.rig=limbs;g.userData.animPhase=Math.random()*Math.PI*2;return g;
 }
 const player=makePerson(0x1c3e56,0xd5a27e);scene.add(player);player.position.set(0,0,18);
