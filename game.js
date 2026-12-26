@@ -87,10 +87,10 @@ for(let i=-worldRadius;i<=worldRadius;i++){
  for(const side of[-1,1]){
   const offset=roadWidth/2+2.15;
   const walkH=box(city,len,.22,3.8,concrete,0,0,0,false);
-  walkH.position.set(0,.02,p+side*offset);walkH.rotation.y=Math.PI/2;
+  walkH.position.set(0,.02,p+side*offset);
   const walkV=box(city,3.8,.22,len,concrete,0,0,0,false);walkV.position.set(p+side*offset,.02,0);
-  box(city,len,.32,.24,stationSteel,0,.12,p+side*(roadWidth/2+.18),false);
-  box(city,.24,.32,len,stationSteel,p+side*(roadWidth/2+.18),.12,0,false);
+  box(city,len,.32,.24,mat('curbSteel',0x405563,.58,.48),0,.12,p+side*(roadWidth/2+.18),false);
+  box(city,.24,.32,len,mat('curbSteel',0x405563,.58,.48),p+side*(roadWidth/2+.18),.12,0,false);
  }
 }
 {const wet=new THREE.Mesh(new THREE.PlaneGeometry(560,560),new THREE.MeshStandardMaterial({color:0x0a1016,roughness:.12,metalness:.65,transparent:true,opacity:.32,envMapIntensity:1.4}));wet.rotation.x=-Math.PI/2;wet.position.y=.03;wet.receiveShadow=true;city.add(wet)}
