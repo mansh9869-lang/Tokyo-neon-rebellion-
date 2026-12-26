@@ -31,6 +31,9 @@ Serve this folder with a static HTTP server. ES modules require HTTP; opening in
 Ren Takahashi returns to Vice City’s Shinjuku district after a mysterious bank incident. A hidden memory fragment leads him to Akira Mori, who warns that someone else is tracking the signal. The next lead points toward an abandoned metro terminal.
 
 ## Automated validation
+- Latest render-scale cap expression corrected in the Update 0.4 adaptive quality controller.
+
+## Automated validation
 - GitHub Actions runs a Node.js ES-module syntax check on pushes and pull requests targeting `main`.
 
 ## Technical status
