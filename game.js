@@ -113,11 +113,11 @@ laneMesh.instanceMatrix.needsUpdate=true;laneMesh.receiveShadow=true;city.add(la
 {
  const stripes=[],crossMat=new THREE.MeshStandardMaterial({color:0xd8e1e2,roughness:.78,metalness:0});
  for(let ix=-worldRadius;ix<=worldRadius;ix++)for(let iz=-worldRadius;iz<=worldRadius;iz++){
-  const x=ix*block,z=iz*block,offset=roadWidth/2+1.05;
+  const x=ix*block,z=iz*block,offset=roadWidth/2-1.05;
   for(let side of[-1,1])for(let k=0;k<8;k++){
    const lane=-4.9+k*1.4;
-   stripes.push({x:x+lane,z:z+side*offset,rot:0});
-   stripes.push({x:x+side*offset,z:z+lane,rot:Math.PI/2});
+   stripes.push({x:x+lane,z:z+side*offset,rot:Math.PI/2});
+   stripes.push({x:x+side*offset,z:z+lane,rot:0});
   }
  }
  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.035,.72),crossMat,stripes.length),dummy=new THREE.Object3D();
