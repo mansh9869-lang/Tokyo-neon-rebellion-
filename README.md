@@ -30,6 +30,13 @@ Serve this folder with a static HTTP server. ES modules require HTTP; opening in
 ## Story
 Ren Takahashi returns to Vice City’s Shinjuku district after a mysterious bank incident. A hidden memory fragment leads him to Akira Mori, who warns that someone else is tracking the signal. The next lead points toward an abandoned metro terminal.
 
+## Update 0.6 — cinematic graphics
+- Wet night streets: low-roughness asphalt with environment reflections, a reflective wet-sheen layer and puddle light pools under street lamps.
+- Detailed 512px procedural textures (asphalt cracks/stains, concrete panel joints, lit facade windows) with generated normal maps.
+- Neon bloom post-processing on desktop (UnrealBloomPass); phones keep the direct renderer for performance.
+- Gradient dusk sky dome, stars and moon; car headlights with volumetric-style light cones, taillights, bumpers, wheel rims/hubs and roof detail.
+- Characters gain collars, backpacks, belts, shoes and faces; street lamps glow with halo sprites.
+
 ## Update 0.5 — stability & performance fixes
 - Fixed a runtime crash: NPC creation overwrote the character rig reference, which stopped rendering after the first frame. NPCs now keep their rig and stay in place while talking.
 - Desktop mouse-drag now rotates the camera (look was previously touch-only).
