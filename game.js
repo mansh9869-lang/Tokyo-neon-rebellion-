@@ -1,8 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-/* VICE LEGACY — Open World Expansion 0.2
-   Procedural art direction, distance-aware world detail, simple arcade vehicle physics,
-   ambient NPCs, story dialogue and a fictional energy pulse interaction. */
+/* VICE LEGACY — Shinjuku District Update 0.3
+   Landmark architecture, modular NPC conversations and procedural character animation. */
 const $ = s => document.querySelector(s);
 const canvas = $('#game-canvas');
 const mobile = matchMedia('(max-width:700px)').matches;
@@ -77,6 +76,36 @@ for(let gx=-worldRadius;gx<worldRadius;gx++)for(let gz=-worldRadius;gz<worldRadi
  // Signage is emissive but sparse to avoid a wall of neon.
  if(r>.48){const sign=r>.78?neonPink:neonCyan;box(b,w*.42,1.05,.12,sign,0,h*.55,d/2+.12,false)}
 }
+// Shinjuku identity landmarks: station gate, layered signage and a compact neon alley.
+const landmarks = new THREE.Group(); city.add(landmarks);
+const stationSteel=mat('stationSteel',0x263c4a,.42,.72), stationLight=mat('stationLight',0xffd68b,.32,.25,0x8d5c22);
+function addBillboard(x,y,z,w,h,material,rotation=0){
+ const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rotation;
+ box(g,w,h,.42,stationSteel,0,0,0);box(g,w*.9,h*.82,.08,material,0,0,.24,false);
+ landmarks.add(g);return g;
+}
+// Distinctive station portal and illuminated overhead canopy.
+box(landmarks,15,.8,2,stationSteel,72,7,-76);
+for(const x of [65,79])box(landmarks,.75,14,.8,stationSteel,x,7,-76);
+box(landmarks,13,.22,1.1,stationLight,72,13,-76,false);
+addBillboard(72,17,-77,12,4,neonPink);
+addBillboard(61,9,-62,5,8,neonCyan,.22);
+addBillboard(84,8,-88,5,7,neonGold,-.18);
+// Narrow side-street portal with lanterns and repeating shop fronts.
+box(landmarks,1,8,1,stationSteel,96,4,-48);
+box(landmarks,1,8,1,stationSteel,110,4,-48);
+box(landmarks,15,.65,1.2,stationSteel,103,8,-48);
+for(let i=0;i<4;i++){
+ const x=98+i*3.3;
+ box(landmarks,2.4,3.4,.35,stationSteel,x,2.1,-48.8);
+ box(landmarks,1.9,1.2,.12,i%2?neonCyan:neonPink,x,3.1,-48.55,false);
+ box(landmarks,.22,1.1,.22,stationLight,x,5.2,-48.6,false);
+}
+// Elevated transit line gives the skyline a recognizable layered silhouette.
+box(landmarks,42,.8,3.2,stationSteel,126,12,-102);
+for(let i=0;i<7;i++)box(landmarks,.35,11,.35,stationSteel,108+i*6,5.5,-102);
+for(let i=0;i<5;i++)box(landmarks,7,.25,.35,stationLight,111+i*7,12.55,-102,false);
+
 // Mountain ridge and tree-covered foothills on the edge of the playable city.
 const ridge=new THREE.Group();scene.add(ridge);
 for(let i=0;i<72;i++){const a=i/72*Math.PI*2,dist=440+(seeded(i,8)-.5)*30,h=55+seeded(i,2)*95,rad=30+seeded(i,5)*22;
@@ -95,14 +124,34 @@ function makePerson(coat,skin=0xb98368){
  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.85,3,7),cloth);torso.position.y=1.28;g.add(torso);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.29,10,8),skinMat);head.position.y=2.05;g.add(head);
  const hair=new THREE.Mesh(new THREE.SphereGeometry(.3,8,6),mat('hair'+coat,0x171d28));hair.scale.set(1,.55,1);hair.position.y=2.23;g.add(hair);
- for(const x of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.52,2,5),mat('pants'+coat,0x182330));leg.position.set(x,.42,0);g.add(leg)}
- return g;
+ const limbs={legs:[],arms:[]};
+ for(const x of [-.2,.2]){
+  const leg=new THREE.Group();leg.position.set(x,.86,0);
+  const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.52,2,5),mat('pants'+coat,0x182330));mesh.position.y=-.34;leg.add(mesh);g.add(leg);limbs.legs.push(leg);
+  const arm=new THREE.Group();arm.position.set(x<0?-.43:.43,1.62,0);
+  const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.48,2,5),cloth);sleeve.position.y=-.31;arm.add(sleeve);
+  const hand=new THREE.Mesh(new THREE.SphereGeometry(.12,7,6),skinMat);hand.position.y=-.63;arm.add(hand);g.add(arm);limbs.arms.push(arm);
+ }
+ g.userData.rig=limbs;g.userData.animPhase=Math.random()*Math.PI*2;return g;
 }
 const player=makePerson(0x1c3e56,0xd5a27e);scene.add(player);player.position.set(0,0,18);
 
 const npcs=[];
+const npcProfiles=[
+ {name:'Mika Tanaka',role:'STREET VENDOR',line:'The station has been closed for years. Still, I hear trains after midnight.'},
+ {name:'Daichi Sato',role:'DELIVERY RIDER',line:'A black car has been circling this block. No plates, no passengers.'},
+ {name:'Yuna Kato',role:'MUSICIAN',line:'Your father used to come here. He always watched the rooftops.'},
+ {name:'Kenji Mori',role:'NIGHT SHIFT WORKER',line:'Security cameras near the old terminal went dark last week.'},
+ {name:'Hana Watanabe',role:'LOCAL RESIDENT',line:'If you are following that signal, stay away from the eastern underpass.'},
+ {name:'Riku Arai',role:'ARCADE TECH',line:'People keep asking about a data shard. I pretend not to know what that means.'}
+];
 const npcColors=[0x9b465a,0x456c68,0x9a8255,0x43577d,0x69517c,0x7b654f];
-for(let i=0;i<(lowPower?10:22);i++){const p=makePerson(npcColors[i%npcColors.length],i%2?0xc18e70:0xd7ae91);p.position.set((seeded(i,21)-.5)*190,0,(seeded(i,31)-.5)*190);p.userData={phase:seeded(i,4)*6.28,speed:.4+seeded(i,8)*.55,origin:p.position.clone()};scene.add(p);npcs.push(p)}
+for(let i=0;i<(lowPower?10:22);i++){
+ const p=makePerson(npcColors[i%npcColors.length],i%2?0xc18e70:0xd7ae91);
+ p.position.set((seeded(i,21)-.5)*190,0,(seeded(i,31)-.5)*190);
+ p.userData={phase:seeded(i,4)*6.28,speed:.4+seeded(i,8)*.55,origin:p.position.clone(),profile:npcProfiles[i%npcProfiles.length],state:'WANDER'};
+ scene.add(p);npcs.push(p);
+}
 // Drivable vehicles: arcade handling, simple suspension bob and world-boundary checks.
 function makeCar(x,z,color,angle=0){
  const g=new THREE.Group();const bodyMat=mat('carbody'+color,color,.34,.62);
@@ -131,10 +180,23 @@ const story=[
  ['REN TAKAHASHI','Then tell me where to look.'],
  ['AKIRA MORI','The old metro terminal. And Ren... someone else is tracking the signal.']
 ];
+function nearestNPC(maxDistance=4.8){
+ let found=null,best=maxDistance;
+ for(const npc of npcs){const d=player.position.distanceTo(npc.position);if(d<best){best=d;found=npc}}
+ return found;
+}
 function interact(){
  if(activeCar){activeCar.userData.occupied=false;activeCar=null;toast('EXITED VEHICLE');return}
  let nearest=null,dist=4.2;
  for(const c of cars){const d=player.position.distanceTo(c.position);if(d<dist){nearest=c;dist=d}}
+ const nearbyNPC=nearestNPC();
+ if(nearbyNPC){
+  nearbyNPC.userData.state='TALKING';
+  const profile=nearbyNPC.userData.profile;
+  speak(profile.name+' // '+profile.role,profile.line);
+  toast('LOCAL CONTACT // '+profile.name.toUpperCase());
+  return;
+ }
  if(nearest){activeCar=nearest;activeCar.userData.occupied=true;toast('VEHICLE ENTERED // WASD TO DRIVE');return}
  if(!done&&player.position.distanceTo(marker.position)<4.5){done=true;$('#objective-title').textContent='THE FIRST MEMORY';$('#objective-copy').textContent='Akira has traced the signal to the abandoned metro terminal.';$('#progress-fill').style.width='42%';$('#interaction').textContent='NEW OBJECTIVE // FIND AKIRA';speak(story[0][0],story[0][1]);setTimeout(()=>speak(story[1][0],story[1][1]),2100);setTimeout(()=>speak(story[2][0],story[2][1]),4200);toast('STORY UPDATE // MEMORY SHARD 01');return}
  toast('NO INTERACTION IN RANGE');
@@ -154,7 +216,20 @@ const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
  marker.position.y=Math.sin(elapsed*2)*.16;ring.rotation.z=elapsed*.55;
- for(const p of npcs){const u=p.userData;const a=elapsed*.22*u.speed+u.phase;p.position.x=u.origin.x+Math.sin(a)*2.5;p.position.z=u.origin.z+Math.cos(a*.8)*2.5;p.rotation.y=Math.atan2(Math.cos(a)*u.speed,-Math.sin(a*.8)*u.speed)}
+ for(const p of npcs){
+  const u=p.userData,a=elapsed*.22*u.speed+u.phase;
+  p.position.x=u.origin.x+Math.sin(a)*2.5;p.position.z=u.origin.z+Math.cos(a*.8)*2.5;
+  p.rotation.y=Math.atan2(Math.cos(a)*u.speed,-Math.sin(a*.8)*u.speed);
+  const moving=u.state!=='TALKING';
+  const swing=moving?Math.sin(elapsed*4.2*u.speed+u.phase)*.42:0;
+  p.userData.rig.legs[0].rotation.x=swing;p.userData.rig.legs[1].rotation.x=-swing;
+  p.userData.rig.arms[0].rotation.x=-swing*.75;p.userData.rig.arms[1].rotation.x=swing*.75;
+  if(u.state==='TALKING'&&elapsed-u.talkStart>4)u.state='WANDER';
+ }
+ const movingPlayer=started&&!activeCar&&((keys.w||keys.a||keys.s||keys.d||joy.x||joy.y||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright));
+ const playerSwing=movingPlayer?Math.sin(elapsed*(sprint?10:7))*0.58:Math.sin(elapsed*2)*.025;
+ player.userData.rig.legs[0].rotation.x=playerSwing;player.userData.rig.legs[1].rotation.x=-playerSwing;
+ player.userData.rig.arms[0].rotation.x=-playerSwing*.8;player.userData.rig.arms[1].rotation.x=playerSwing*.8;
  if(started){
   const f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.y;
   const r=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
@@ -173,7 +248,8 @@ function animate(){
    player.position.z=THREE.MathUtils.clamp(player.position.z,-worldRadius*block+8,worldRadius*block-8);
    if(dir.lengthSq()>.01)player.rotation.y=Math.atan2(dir.x,dir.z);
    const closeCar=cars.some(c=>player.position.distanceTo(c.position)<4.2);
-   $('#interaction').textContent=closeCar?'TAP ACT TO ENTER VEHICLE':(!done&&player.position.distanceTo(marker.position)<4.5?'TAP ACT TO INVESTIGATE':'EXPLORE VICE CITY // FIND THE SIGNAL');
+   const contact=nearestNPC();
+   $('#interaction').textContent=contact?'TAP ACT TO TALK // '+contact.userData.profile.name.toUpperCase():(closeCar?'TAP ACT TO ENTER VEHICLE':(!done&&player.position.distanceTo(marker.position)<4.5?'TAP ACT TO INVESTIGATE':'EXPLORE VICE CITY // FIND THE SIGNAL'));
   }
  }
  const focus=activeCar?activeCar.position:player.position;
