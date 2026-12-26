@@ -30,5 +30,8 @@ Serve this folder with a static HTTP server. ES modules require HTTP; opening in
 ## Story
 Ren Takahashi returns to Vice City’s Shinjuku district after a mysterious bank incident. A hidden memory fragment leads him to Akira Mori, who warns that someone else is tracking the signal. The next lead points toward an abandoned metro terminal.
 
+## Automated validation
+- GitHub Actions runs a Node.js ES-module syntax check on pushes and pull requests targeting `main`.
+
 ## Technical status
 This remains an evolving browser prototype, not a finished AAA open world. District visibility culling is not yet asynchronous asset streaming: the procedural city is still generated at startup, then distant groups are hidden to reduce rendering work. Collision is approximate and axis-aligned for buildings; vehicle collision uses a simplified circular footprint. Character animation is procedural. Browser runtime testing and physical-device profiling have not yet been completed. Performance has not been measured on a physical Oppo A3s.
