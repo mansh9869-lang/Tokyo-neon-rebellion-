@@ -11,7 +11,7 @@ scene.background = new THREE.Color(0x101b2b);
 scene.fog = new THREE.FogExp2(0x101b2b, lowPower ? .0038 : .0028);
 const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, .1, 1100);
 const renderer = new THREE.WebGLRenderer({canvas, antialias:!lowPower, powerPreference:lowPower?'low-power':'high-performance'});
-let renderScale=Math.min(devicePixelRatio,lowPower?.82:1.25);
+let renderScale=Math.min(devicePixelRatio,lowPower ? 0.82 : 1.25);
 renderer.setPixelRatio(renderScale);
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = !lowPower;
@@ -255,7 +255,7 @@ $('#pulse')?.addEventListener('pointerdown',pulse);
 $('#start-button').addEventListener('click',()=>{started=true;$('#intro-card').style.display='none';toast('WELCOME TO VICE CITY, REN.')});
 const clock=new THREE.Clock();
 function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
+ requestAnimationFrame(animate);const frameDt=clock.getDelta(),dt=Math.min(frameDt,.04);elapsed+=dt;
  marker.position.y=Math.sin(elapsed*2)*.16;ring.rotation.z=elapsed*.55;
  updateWorldStreaming(dt);
  for(const p of npcs){
@@ -300,7 +300,7 @@ function animate(){
  const target=new THREE.Vector3(focus.x,2.25,focus.z);
  const offset=new THREE.Vector3(Math.sin(heading)*9,5.3,Math.cos(heading)*9);
  camera.position.lerp(target.clone().add(offset),1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+pitch*2,target.z-2);
- updateAdaptiveQuality(dt);
+ updateAdaptiveQuality(frameDt);
  renderer.render(scene,camera);
 }
 animate();
