@@ -62,11 +62,18 @@ function canvasTexture(kind){
  else {g.fillStyle='#182b3d';g.fillRect(0,0,S,S);
   for(let y=10;y<S;y+=30)for(let x=10;x<S;x+=28){const lit=Math.random()>.3;g.fillStyle=lit?(Math.random()>.25?'#5d97a8':'#ffcf8a'):'#22384a';g.fillRect(x,y,17,19);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x,y+16,17,3);ng.fillStyle=lit?'#9090ff':'#6060c8';ng.fillRect(x,y,17,19)}}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,5);t.anisotropy=4;
- const nt=new THREE.CanvasTexture(n);nt.wrapS=nt.wrapT=THREE.RepeatWrapping;nt.repeat.set(5,5);t.userData.normalMap=nt;return t;
+ // Convert the procedural colour texture into a lightweight height map for real surface relief.
+ const bump=document.createElement('canvas');bump.width=bump.height=S;const bg=bump.getContext('2d');bg.drawImage(c,0,0);const pixels=bg.getImageData(0,0,S,S),data=pixels.data;
+ for(let i=0;i<data.length;i+=4){const lum=data[i]*.299+data[i+1]*.587+data[i+2]*.114;data[i]=data[i+1]=data[i+2]=lum}
+ bg.putImageData(pixels,0,0);const bt=new THREE.CanvasTexture(bump);bt.wrapS=bt.wrapT=THREE.RepeatWrapping;bt.repeat.set(5,5);t.userData.bumpMap=bt;
+ return t;
 }
-const asphalt= new THREE.MeshStandardMaterial({map:canvasTexture('asphalt'),roughness:.42,metalness:.08,envMapIntensity:1.1});
-const concrete= new THREE.MeshStandardMaterial({map:canvasTexture('concrete'),roughness:.6,metalness:.05,envMapIntensity:.8});
+const asphaltTexture=canvasTexture('asphalt'),concreteTexture=canvasTexture('concrete');
+const asphalt=new THREE.MeshStandardMaterial({map:asphaltTexture,bumpMap:asphaltTexture.userData.bumpMap,bumpScale:.055,roughness:.82,metalness:.06,envMapIntensity:.65});
+const concrete=new THREE.MeshStandardMaterial({map:concreteTexture,bumpMap:concreteTexture.userData.bumpMap,bumpScale:.085,roughness:.78,metalness:.03,envMapIntensity:.55});
 const facadeTexture=canvasTexture('facade');
+facadeTexture.repeat.set(3,3);
+facadeTexture.bumpMap=facadeTexture.userData.bumpMap;
 facadeTexture.repeat.set(3,3);
 const envScene=new THREE.Scene();envScene.background=new THREE.Color(0x1a2c3e);
 {const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(envScene,.04).texture;pmrem.dispose()}
@@ -103,7 +110,7 @@ for(let i=-worldRadius*2;i<=worldRadius*2;i++){const p=i*block/2;for(let k=-worl
 lanePlacements.forEach((pl,idx)=>{dummy.position.set(pl.x,.045,pl.z);dummy.rotation.set(0,pl.rot,0);dummy.scale.set(.22,.025,3);dummy.updateMatrix();laneMesh.setMatrixAt(idx,dummy.matrix)});
 laneMesh.instanceMatrix.needsUpdate=true;laneMesh.receiveShadow=true;city.add(laneMesh)}
 // District blocks with non-identical silhouettes, roof equipment and window textures.
-const buildingMats=[0x344452,0x43515c,0x263b4b,0x50545c,0x334c59,0x625c59].map((c,i)=>new THREE.MeshStandardMaterial({color:c,map:facadeTexture,roughness:.82,metalness:.08}));
+const buildingMats=[0x344452,0x43515c,0x263b4b,0x50545c,0x334c59,0x625c59].map((c,i)=>new THREE.MeshStandardMaterial({color:c,map:facadeTexture,bumpMap:facadeTexture.userData.bumpMap,bumpScale:.035,roughness:.86,metalness:.06}));
 for(let gx=-worldRadius;gx<worldRadius;gx++)for(let gz=-worldRadius;gz<worldRadius;gz++){
  const cx=(gx+.5)*block,cz=(gz+.5)*block;
  if(Math.abs(gx)<1&&Math.abs(gz)<1)continue;
