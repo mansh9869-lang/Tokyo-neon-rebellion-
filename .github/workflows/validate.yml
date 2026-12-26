@@ -8,11 +8,10 @@ jobs:
   syntax:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Download game module
+        run: curl --fail --location https://raw.githubusercontent.com/mansh9869-lang/Tokyo-neon-rebellion-/main/game.js --output game.js
       - name: Check game module syntax
         run: node --input-type=module --check < game.js
