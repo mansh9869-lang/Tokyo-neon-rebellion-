@@ -1,7 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-/* VICE LEGACY — Shinjuku District Update 0.3
-   Landmark architecture, modular NPC conversations and procedural character animation. */
+/* VICE LEGACY — Open World Systems Update 0.4
+   Distance-based district streaming, collision volumes, instanced facade detail and adaptive quality. */
 const $ = s => document.querySelector(s);
 const canvas = $('#game-canvas');
 const mobile = matchMedia('(max-width:700px)').matches;
@@ -10,8 +10,9 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x101b2b);
 scene.fog = new THREE.FogExp2(0x101b2b, lowPower ? .0038 : .0028);
 const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, .1, 1100);
-const renderer = new THREE.WebGLRenderer({canvas, antialias:!lowPower, powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? 1 : 1.5));
+const renderer = new THREE.WebGLRenderer({canvas, antialias:!lowPower, powerPreference:lowPower?'low-power':'high-performance'});
+let renderScale=Math.min(devicePixelRatio,lowPower?.82:1.25);
+renderer.setPixelRatio(renderScale);
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = !lowPower;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -49,6 +50,8 @@ const facadeTexture=canvasTexture('facade');
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),mat('earth',0x33463e));ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
 const city=new THREE.Group();scene.add(city);
 const roadWidth=13, block=34, worldRadius=8;
+const buildingColliders=[],streamedDistricts=[];
+const windowMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.32,metalness:.18,emissive:0x172c38,emissiveIntensity:.35});
 function roadStrip(x,z,w,d){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),asphalt);m.rotation.x=-Math.PI/2;m.position.set(x,.015,z);m.receiveShadow=true;city.add(m)}
 for(let i=-worldRadius;i<=worldRadius;i++){roadStrip(i*block,0,roadWidth,worldRadius*block*2+block);roadStrip(0,i*block,worldRadius*block*2+block,roadWidth)}
 // Lane dashes, crossings and sidewalks.
@@ -61,17 +64,23 @@ for(let gx=-worldRadius;gx<worldRadius;gx++)for(let gz=-worldRadius;gz<worldRadi
  const cx=(gx+.5)*block,cz=(gz+.5)*block;
  if(Math.abs(gx)<1&&Math.abs(gz)<1)continue;
  const r=seeded(gx,gz),w=14+r*13,d=14+seeded(gz,gx)*13,h=10+Math.pow(seeded(gx+5,gz-4),1.4)*(lowPower?34:58);
- const b=new THREE.Group();b.position.set(cx,0,cz);city.add(b);
+ const b=new THREE.Group();b.position.set(cx,0,cz);b.userData.streamCenter=new THREE.Vector3(cx,0,cz);city.add(b);streamedDistricts.push(b);
+ buildingColliders.push({minX:cx-w/2,maxX:cx+w/2,minZ:cz-d/2,maxZ:cz+d/2});
  const base=box(b,w,h,d,buildingMats[Math.floor(r*buildingMats.length)],0,h/2,0);
  // Layered setbacks break the repetitive block silhouette.
  if(r>.38){box(b,w*.78,4,d*.78,buildingMats[(Math.floor(r*6)+2)%6],0,h+2,0);box(b,w*.48,3,d*.48,darkGlass,0,h+5,0)}
  if(r>.68){box(b,2,2,2,mat('roofunit',0x71808b,.7,.25),w*.2,h+4,d*.12);box(b,1,3,1,neonCyan,-w*.2,h+5,-d*.2)}
- // Window strips on the street-facing sides.
- const rows=Math.min(12,Math.floor(h/3.5));
- for(let row=0;row<rows;row++)for(let col=0;col<Math.max(2,Math.floor(w/3.3));col++){
+ // Window facade details are instanced: one draw call per building instead of dozens.
+ const rows=Math.min(12,Math.floor(h/3.5)),cols=Math.max(2,Math.floor(w/3.3)),placements=[];
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
   if(seeded(gx*20+row,gz*20+col)>.73)continue;
-  const wx=-w/2+1.4+col*3,wy=2.2+row*3.1;
-  box(b,.95,1.15,.045,seeded(gx+row,gz+col)>.5?darkGlass:neonGold,wx,wy,d/2+.025,false);
+  placements.push({x:-w/2+1.4+col*3,y:2.2+row*3.1,z:d/2+.025,
+   color:seeded(gx+row,gz+col)>.5?0x4b8194:0xffc66e});
+ }
+ if(placements.length){
+  const windows=new THREE.InstancedMesh(boxGeo,windowMaterial,placements.length),dummy=new THREE.Object3D();
+  placements.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.scale.set(.95,1.15,.045);dummy.updateMatrix();windows.setMatrixAt(i,dummy.matrix);windows.setColorAt(i,new THREE.Color(p.color))});
+  windows.instanceMatrix.needsUpdate=true;if(windows.instanceColor)windows.instanceColor.needsUpdate=true;windows.frustumCulled=true;b.add(windows);
  }
  // Signage is emissive but sparse to avoid a wall of neon.
  if(r>.48){const sign=r>.78?neonPink:neonCyan;box(b,w*.42,1.05,.12,sign,0,h*.55,d/2+.12,false)}
@@ -137,6 +146,7 @@ function makePerson(coat,skin=0xb98368){
 const player=makePerson(0x1c3e56,0xd5a27e);scene.add(player);player.position.set(0,0,18);
 
 const npcs=[];
+const npcActiveRadius=92,npcVisibleRadius=138;
 const npcProfiles=[
  {name:'Mika Tanaka',role:'STREET VENDOR',line:'The station has been closed for years. Still, I hear trains after midnight.'},
  {name:'Daichi Sato',role:'DELIVERY RIDER',line:'A black car has been circling this block. No plates, no passengers.'},
@@ -182,8 +192,39 @@ const story=[
 ];
 function nearestNPC(maxDistance=4.8){
  let found=null,best=maxDistance;
- for(const npc of npcs){const d=player.position.distanceTo(npc.position);if(d<best){best=d;found=npc}}
+ for(const npc of npcs){if(!npc.visible)continue;const d=player.position.distanceTo(npc.position);if(d<best){best=d;found=npc}}
  return found;
+}
+function collidesAt(x,z,radius=.72){
+ for(const c of buildingColliders){
+  const px=THREE.MathUtils.clamp(x,c.minX,c.maxX),pz=THREE.MathUtils.clamp(z,c.minZ,c.maxZ);
+  const dx=x-px,dz=z-pz;if(dx*dx+dz*dz<radius*radius)return true;
+ }
+ return false;
+}
+let streamClock=0;
+function updateWorldStreaming(dt){
+ streamClock+=dt;if(streamClock<.25)return;streamClock=0;
+ const focus=activeCar?activeCar.position:player.position;
+ for(const district of streamedDistricts){
+  const c=district.userData.streamCenter;
+  district.visible=(c.x-focus.x)**2+(c.z-focus.z)**2<185*185;
+ }
+ for(const npc of npcs){
+  const d2=npc.position.distanceToSquared(focus);
+  npc.visible=d2<npcVisibleRadius*npcVisibleRadius;
+  npc.userData.simActive=d2<npcActiveRadius*npcActiveRadius;
+ }
+}
+let qualityClock=0,fpsFrames=0,fpsTime=0;
+function updateAdaptiveQuality(dt){
+ fpsFrames++;fpsTime+=dt;qualityClock+=dt;
+ if(qualityClock<2)return;
+ const fps=fpsFrames/Math.max(.001,fpsTime);
+ const target=fps<27?Math.max(.62,renderScale-.12):(fps>52?Math.min(Math.min(devicePixelRatio,lowPower?.82:1.25),renderScale+.04):renderScale);
+ if(Math.abs(target-renderScale)>.015){renderScale=target;renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight,false)}
+ const badge=$('#fps');if(badge)badge.textContent=Math.round(fps)+' FPS • '+Math.round(renderScale*100)+'%';
+ qualityClock=0;fpsFrames=0;fpsTime=0;
 }
 function interact(){
  if(activeCar){activeCar.userData.occupied=false;activeCar=null;toast('EXITED VEHICLE');return}
@@ -216,8 +257,10 @@ const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
  marker.position.y=Math.sin(elapsed*2)*.16;ring.rotation.z=elapsed*.55;
+ updateWorldStreaming(dt);
  for(const p of npcs){
-  const u=p.userData,a=elapsed*.22*u.speed+u.phase;
+  const u=p.userData;if(!u.simActive)continue;
+  const a=elapsed*.22*u.speed+u.phase;
   p.position.x=u.origin.x+Math.sin(a)*2.5;p.position.z=u.origin.z+Math.cos(a*.8)*2.5;
   p.rotation.y=Math.atan2(Math.cos(a)*u.speed,-Math.sin(a*.8)*u.speed);
   const moving=u.state!=='TALKING';
@@ -236,16 +279,17 @@ function animate(){
   if(activeCar){
    const v=activeCar.userData;v.speed=THREE.MathUtils.damp(v.speed,f*23,1.9,dt);v.angle+=(r*1.45*dt)*(Math.abs(v.speed)>.5?Math.sign(v.speed):1);activeCar.rotation.y=v.angle;
    const next=activeCar.position.clone().add(new THREE.Vector3(Math.sin(v.angle),0,Math.cos(v.angle)).multiplyScalar(v.speed*dt));
-   if(Math.abs(next.x)<worldRadius*block-10&&Math.abs(next.z)<worldRadius*block-10){activeCar.position.copy(next)}
+   if(Math.abs(next.x)<worldRadius*block-10&&Math.abs(next.z)<worldRadius*block-10&&!collidesAt(next.x,next.z,1.85)){activeCar.position.copy(next)}
+   else v.speed=0;
    player.position.copy(activeCar.position);player.position.y=0;
    $('#interaction').textContent='DRIVING // TAP ACT TO EXIT';
   }else{
    const v=new THREE.Vector3(r,0,f);if(v.lengthSq()>1)v.normalize();
    const fw=new THREE.Vector3(Math.sin(heading),0,Math.cos(heading)),rt=new THREE.Vector3(Math.cos(heading),0,-Math.sin(heading));
    const dir=rt.multiplyScalar(v.x).add(fw.multiplyScalar(v.z));
-   player.position.addScaledVector(dir,(sprint?10:5.8)*dt);
-   player.position.x=THREE.MathUtils.clamp(player.position.x,-worldRadius*block+8,worldRadius*block-8);
-   player.position.z=THREE.MathUtils.clamp(player.position.z,-worldRadius*block+8,worldRadius*block-8);
+   const step=dir.clone().multiplyScalar((sprint?10:5.8)*dt),nextX=THREE.MathUtils.clamp(player.position.x+step.x,-worldRadius*block+8,worldRadius*block-8),nextZ=THREE.MathUtils.clamp(player.position.z+step.z,-worldRadius*block+8,worldRadius*block-8);
+   if(!collidesAt(nextX,player.position.z,.72))player.position.x=nextX;
+   if(!collidesAt(player.position.x,nextZ,.72))player.position.z=nextZ;
    if(dir.lengthSq()>.01)player.rotation.y=Math.atan2(dir.x,dir.z);
    const closeCar=cars.some(c=>player.position.distanceTo(c.position)<4.2);
    const contact=nearestNPC();
@@ -256,8 +300,10 @@ function animate(){
  const target=new THREE.Vector3(focus.x,2.25,focus.z);
  const offset=new THREE.Vector3(Math.sin(heading)*9,5.3,Math.cos(heading)*9);
  camera.position.lerp(target.clone().add(offset),1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+pitch*2,target.z-2);
+ updateAdaptiveQuality(dt);
  renderer.render(scene,camera);
 }
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,lowPower?1:1.5));renderer.setSize(innerWidth,innerHeight)});
 setTimeout(()=>$('#loading').classList.add('hidden'),1600);
+updateWorldStreaming(1);
