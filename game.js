@@ -99,7 +99,7 @@ function makePerson(coat,skin=0xb98368){
  return g;
 }
 const player=makePerson(0x1c3e56,0xd5a27e);scene.add(player);player.position.set(0,0,18);
-const emitter=box(player,.16,.18,.52,neonCyan,.48,1.22,.28,false);
+
 const npcs=[];
 const npcColors=[0x9b465a,0x456c68,0x9a8255,0x43577d,0x69517c,0x7b654f];
 for(let i=0;i<(lowPower?10:22);i++){const p=makePerson(npcColors[i%npcColors.length],i%2?0xc18e70:0xd7ae91);p.position.set((seeded(i,21)-.5)*190,0,(seeded(i,31)-.5)*190);p.userData={phase:seeded(i,4)*6.28,speed:.4+seeded(i,8)*.55,origin:p.position.clone()};scene.add(p);npcs.push(p)}
@@ -140,15 +140,12 @@ function interact(){
  toast('NO INTERACTION IN RANGE');
 }
 $('#interact')?.addEventListener('click',interact);addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&started)interact()});
-const shots=[];
 function pulse(){
- if(!started||activeCar)return;
- const origin=player.position.clone().add(new THREE.Vector3(0,1.25,0));
- const dir=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));
- const orb=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),new THREE.MeshBasicMaterial({color:0x68faff}));
- const halo=new THREE.Mesh(new THREE.SphereGeometry(.34,8,6),new THREE.MeshBasicMaterial({color:0x1bc9ed,wireframe:true,transparent:true,opacity:.55}));
- const bolt=new THREE.Group();bolt.add(orb,halo);bolt.position.copy(origin);scene.add(bolt);
- shots.push({mesh:bolt,dir,life:1.7});toast('ION PULSE // FICTIONAL ENERGY TOOL');
+ if(!started)return;
+ const wave=new THREE.Mesh(new THREE.SphereGeometry(.6,12,8),new THREE.MeshBasicMaterial({color:0x55eaff,wireframe:true,transparent:true,opacity:.85}));
+ wave.position.copy(player.position).y+=1;scene.add(wave);
+ let scale=.6;const tick=()=>{scale+=.5;wave.scale.setScalar(scale);wave.material.opacity=Math.max(0,1-scale/10);if(scale<10)requestAnimationFrame(tick);else{scene.remove(wave);wave.geometry.dispose();wave.material.dispose()}};tick();
+ toast('CITY SCAN // SIGNAL PING');
 }
 $('#pulse')?.addEventListener('pointerdown',pulse);
 
@@ -157,7 +154,6 @@ const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
  marker.position.y=Math.sin(elapsed*2)*.16;ring.rotation.z=elapsed*.55;
- for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.mesh.position.addScaledVector(s.dir,48*dt);s.life-=dt;if(s.life<=0){scene.remove(s.mesh);s.mesh.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});shots.splice(i,1)}}
  for(const p of npcs){const u=p.userData;const a=elapsed*.22*u.speed+u.phase;p.position.x=u.origin.x+Math.sin(a)*2.5;p.position.z=u.origin.z+Math.cos(a*.8)*2.5;p.rotation.y=Math.atan2(Math.cos(a)*u.speed,-Math.sin(a*.8)*u.speed)}
  if(started){
   const f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.y;
