@@ -11,7 +11,8 @@ scene.background = new THREE.Color(0x101b2b);
 scene.fog = new THREE.FogExp2(0x101b2b, lowPower ? .0038 : .0028);
 const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, .1, 1100);
 const renderer = new THREE.WebGLRenderer({canvas, antialias:!lowPower, powerPreference:lowPower?'low-power':'high-performance'});
-let renderScale=Math.min(devicePixelRatio,lowPower ? 0.82 : 1.25);
+const maxRenderScale=Math.min(devicePixelRatio,lowPower ? 0.82 : 1.25);
+let renderScale=maxRenderScale;
 renderer.setPixelRatio(renderScale);
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = !lowPower;
@@ -221,7 +222,7 @@ function updateAdaptiveQuality(dt){
  fpsFrames++;fpsTime+=dt;qualityClock+=dt;
  if(qualityClock<2)return;
  const fps=fpsFrames/Math.max(.001,fpsTime);
- const target=fps<27?Math.max(.62,renderScale-.12):(fps>52?Math.min(Math.min(devicePixelRatio, lowPower ? 0.82 : 1.25),renderScale+.04):renderScale);
+ const target=fps<27?Math.max(.62,renderScale-.12):(fps>52?Math.min(maxRenderScale,renderScale+.04):renderScale);
  if(Math.abs(target-renderScale)>.015){renderScale=target;renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight,false)}
  const badge=$('#fps');if(badge)badge.textContent=Math.round(fps)+' FPS • '+Math.round(renderScale*100)+'%';
  qualityClock=0;fpsFrames=0;fpsTime=0;
@@ -304,6 +305,6 @@ function animate(){
  renderer.render(scene,camera);
 }
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,lowPower?1:1.5));renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight,false)});
 setTimeout(()=>$('#loading').classList.add('hidden'),1600);
 updateWorldStreaming(1);
