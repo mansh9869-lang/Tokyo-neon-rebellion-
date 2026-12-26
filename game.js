@@ -221,7 +221,7 @@ function updateAdaptiveQuality(dt){
  fpsFrames++;fpsTime+=dt;qualityClock+=dt;
  if(qualityClock<2)return;
  const fps=fpsFrames/Math.max(.001,fpsTime);
- const target=fps<27?Math.max(.62,renderScale-.12):(fps>52?Math.min(Math.min(devicePixelRatio,lowPower?.82:1.25),renderScale+.04):renderScale);
+ const target=fps<27?Math.max(.62,renderScale-.12):(fps>52?Math.min(Math.min(devicePixelRatio, lowPower ? 0.82 : 1.25),renderScale+.04):renderScale);
  if(Math.abs(target-renderScale)>.015){renderScale=target;renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight,false)}
  const badge=$('#fps');if(badge)badge.textContent=Math.round(fps)+' FPS • '+Math.round(renderScale*100)+'%';
  qualityClock=0;fpsFrames=0;fpsTime=0;
