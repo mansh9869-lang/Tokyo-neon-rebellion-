@@ -191,7 +191,7 @@ function interact(){
  for(const c of cars){const d=player.position.distanceTo(c.position);if(d<dist){nearest=c;dist=d}}
  const nearbyNPC=nearestNPC();
  if(nearbyNPC){
-  nearbyNPC.userData.state='TALKING';
+  nearbyNPC.userData.state='TALKING';nearbyNPC.userData.talkStart=elapsed;
   const profile=nearbyNPC.userData.profile;
   speak(profile.name+' // '+profile.role,profile.line);
   toast('LOCAL CONTACT // '+profile.name.toUpperCase());
