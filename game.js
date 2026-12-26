@@ -29,8 +29,8 @@ renderer.toneMappingExposure = 1.32;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.info.autoReset=false;
 
-const hemi = new THREE.HemisphereLight(0x9fc9ed,0x283044,1.65); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffd7b0,2.35);
+const hemi = new THREE.HemisphereLight(0x9fc9ed,0x283044,1.25); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffd7b0,2.0);
 sun.position.set(-90,150,70); sun.castShadow=!lowPower;
 sun.shadow.mapSize.set(lowPower?512:1024,lowPower?512:1024);
 sun.shadow.camera.left=-100; sun.shadow.camera.right=100; sun.shadow.camera.top=100; sun.shadow.camera.bottom=-100;
@@ -71,13 +71,28 @@ facadeTexture.repeat.set(3,3);
 const envScene=new THREE.Scene();envScene.background=new THREE.Color(0x1a2c3e);
 {const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(envScene,.04).texture;pmrem.dispose()}
 scene.environmentIntensity=.55;
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),new THREE.MeshStandardMaterial({color:0x1c2a33,roughness:.35,metalness:.3,envMapIntensity:.7}));ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),new THREE.MeshStandardMaterial({color:0x18232d,roughness:.72,metalness:.12,envMapIntensity:.45}));ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
+// Procedural sky dome gives the skyline a deliberate dusk gradient without downloading heavy sky assets.
+const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{top:{value:new THREE.Color(0x071322)},horizon:{value:new THREE.Color(0x526579)},bottom:{value:new THREE.Color(0x172533)}},vertexShader:'varying vec3 vWorld;void main(){vec4 p=modelMatrix*vec4(position,1.0);vWorld=normalize(p.xyz-cameraPosition);gl_Position=projectionMatrix*viewMatrix*p;}',fragmentShader:'uniform vec3 top;uniform vec3 horizon;uniform vec3 bottom;varying vec3 vWorld;void main(){float h=clamp(vWorld.y*.5+.5,0.0,1.0);vec3 c=mix(bottom,horizon,smoothstep(0.0,.48,h));c=mix(c,top,smoothstep(.38,1.0,h));gl_FragColor=vec4(c,1.0);}'});
+const sky=new THREE.Mesh(new THREE.SphereGeometry(850,24,16),skyMat);sky.frustumCulled=false;scene.add(sky);
 const city=new THREE.Group();scene.add(city);
 const roadWidth=13, block=34, worldRadius=8;
 const buildingColliders=[],streamedDistricts=[];
 const windowMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.32,metalness:.18,emissive:0x172c38,emissiveIntensity:.35});
 function roadStrip(x,z,w,d){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),asphalt);m.rotation.x=-Math.PI/2;m.position.set(x,.015,z);m.receiveShadow=true;city.add(m)}
-for(let i=-worldRadius;i<=worldRadius;i++){roadStrip(i*block,0,roadWidth,worldRadius*block*2+block);roadStrip(0,i*block,worldRadius*block*2+block,roadWidth)}
+for(let i=-worldRadius;i<=worldRadius;i++){
+ const p=i*block,len=worldRadius*block*2+block;
+ roadStrip(p,0,roadWidth,len);roadStrip(0,p,len,roadWidth);
+ // Sidewalk slabs and raised curbs run along both sides of each road corridor.
+ for(const side of[-1,1]){
+  const offset=roadWidth/2+2.15;
+  const walkH=box(city,len,.22,3.8,concrete,0,0,0,false);
+  walkH.position.set(0,.02,p+side*offset);walkH.rotation.y=Math.PI/2;
+  const walkV=box(city,3.8,.22,len,concrete,0,0,0,false);walkV.position.set(p+side*offset,.02,0);
+  box(city,len,.32,.24,stationSteel,0,.12,p+side*(roadWidth/2+.18),false);
+  box(city,.24,.32,len,stationSteel,p+side*(roadWidth/2+.18),.12,0,false);
+ }
+}
 {const wet=new THREE.Mesh(new THREE.PlaneGeometry(560,560),new THREE.MeshStandardMaterial({color:0x0a1016,roughness:.12,metalness:.65,transparent:true,opacity:.32,envMapIntensity:1.4}));wet.rotation.x=-Math.PI/2;wet.position.y=.03;wet.receiveShadow=true;city.add(wet)}
 // Lane dashes, crossings and sidewalks.
 const lanePlacements=[];
@@ -100,18 +115,50 @@ for(let gx=-worldRadius;gx<worldRadius;gx++)for(let gz=-worldRadius;gz<worldRadi
  if(r>.38){box(b,w*.78,4,d*.78,buildingMats[(Math.floor(r*6)+2)%6],0,h+2,0);box(b,w*.48,3,d*.48,darkGlass,0,h+5,0)}
  if(r>.68){box(b,2,2,2,mat('roofunit',0x71808b,.7,.25),w*.2,h+4,d*.12);box(b,1,3,1,neonCyan,-w*.2,h+5,-d*.2)}
  // Window facade details are instanced: one draw call per building instead of dozens.
- const rows=Math.min(12,Math.floor(h/3.5)),cols=Math.max(2,Math.floor(w/3.3)),placements=[];
- for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-  if(seeded(gx*20+row,gz*20+col)>.73)continue;
-  placements.push({x:-w/2+1.4+col*3,y:2.2+row*3.1,z:d/2+.025,
-   color:seeded(gx+row,gz+col)>.5?0x4b8194:0xffc66e});
+ const rows=Math.min(14,Math.floor(h/3.25)),cols=Math.max(2,Math.floor(w/3.1)),placements=[];
+ // Four-sided facade windows: one instanced batch keeps the extra detail inexpensive.
+ for(let side=0;side<4;side++)for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+  const seed=seeded(gx*31+row*7+col,gz*29+side*13);
+  if(seed>.69)continue;
+  const u=-.5+(col+.5)/cols;
+  let x=u*w,y=2.15+row*3.05,z=0,rot=0;
+  if(side===0){z=d/2+.035;x=u*w}
+  if(side===1){z=-d/2-.035;x=-u*w;rot=Math.PI}
+  if(side===2){x=w/2+.035;z=u*d;rot=Math.PI/2}
+  if(side===3){x=-w/2-.035;z=-u*d;rot=-Math.PI/2}
+  placements.push({x,y,z,rot,color:seed>.48?0x65b4c4:(seed>.22?0xffca83:0x365365)});
  }
  if(placements.length){
   const windows=new THREE.InstancedMesh(boxGeo,windowMaterial,placements.length),dummy=new THREE.Object3D();
-  placements.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.scale.set(.95,1.15,.045);dummy.updateMatrix();windows.setMatrixAt(i,dummy.matrix);windows.setColorAt(i,new THREE.Color(p.color))});
+  placements.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.y=p.rot;dummy.scale.set(.92,1.22,.055);dummy.updateMatrix();windows.setMatrixAt(i,dummy.matrix);windows.setColorAt(i,new THREE.Color(p.color))});
   windows.instanceMatrix.needsUpdate=true;if(windows.instanceColor)windows.instanceColor.needsUpdate=true;windows.frustumCulled=true;b.add(windows);
  }
- // Signage is emissive but sparse to avoid a wall of neon.
+ // Architectural floor bands and corner pilasters make each facade read as a building, not a coloured box.
+ const bandMat=mat('facadeBand',0x172a38,.58,.42),edgeMat=mat('facadeEdge',0x78909c,.48,.38);
+ for(let floor=1;floor<rows;floor+=3){
+  const y=1.1+floor*3.05;
+  box(b,w+.16,.12,.13,bandMat,0,y,d/2+.04,false);
+  box(b,w+.16,.12,.13,bandMat,0,y,-d/2-.04,false);
+  box(b,.13,.12,d+.16,bandMat,w/2+.04,y,0,false);
+  box(b,.13,.12,d+.16,bandMat,-w/2-.04,y,0,false);
+ }
+ for(const sx of[-1,1])for(const sz of[-1,1])box(b,.22,h,.22,edgeMat,sx*(w/2-.12),h/2,sz*(d/2-.12),false);
+ // Ground-floor retail frontage: dark shop glazing, lit sign fascia and a restrained awning.
+ if(r>.24){
+  const shopY=2.05,front=d/2+.12;
+  box(b,w*.72,1.45,.12,darkGlass,0,shopY,front,false);
+  box(b,w*.78,.34,.2,r>.72?neonPink:neonCyan,0,3.05,front+.035,false);
+  box(b,w*.82,.1,.72,bandMat,0,2.78,front+.28,false);
+  for(let sx of[-1,1])box(b,.1,1.7,.14,edgeMat,sx*w*.39,2.0,front+.06,false);
+  if(r>.62)box(b,w*.58,.08,.8,mat('awning'+gx+','+gz,0x354b5b,.7),0,2.72,front+.38,false);
+ }
+ // Rooftop parapets and service equipment create a layered skyline.
+ if(r>.38){
+  box(b,w*.92,.55,.3,bandMat,0,h+.25,d/2-.15,false);
+  box(b,.3,.55,d*.92,bandMat,w/2-.15,h+.25,0,false);
+  box(b,w*.25,.18,d*.22,edgeMat,-w*.22,h+.65,-d*.2,false);
+ }
+ // Signage remains selective; emissive panels are not point lights, avoiding a mobile GPU light explosion.
  if(r>.48){const sign=r>.78?neonPink:neonCyan;box(b,w*.42,1.05,.12,sign,0,h*.55,d/2+.12,false)}
 }
 // Shinjuku identity landmarks: station gate, layered signage and a compact neon alley.
