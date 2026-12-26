@@ -1,6 +1,6 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-/* TOKYO: NEON REBELLION — Open World Expansion 0.2
+/* VICE LEGACY — Open World Expansion 0.2
    Procedural art direction, distance-aware world detail, simple arcade vehicle physics,
    ambient NPCs, story dialogue and a fictional energy pulse interaction. */
 const $ = s => document.querySelector(s);
@@ -149,7 +149,7 @@ function pulse(){
 }
 $('#pulse')?.addEventListener('pointerdown',pulse);
 
-$('#start-button').addEventListener('click',()=>{started=true;$('#intro-card').style.display='none';toast('WELCOME BACK TO TOKYO, REN.')});
+$('#start-button').addEventListener('click',()=>{started=true;$('#intro-card').style.display='none';toast('WELCOME TO VICE CITY, REN.')});
 const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);elapsed+=dt;
@@ -173,7 +173,7 @@ function animate(){
    player.position.z=THREE.MathUtils.clamp(player.position.z,-worldRadius*block+8,worldRadius*block-8);
    if(dir.lengthSq()>.01)player.rotation.y=Math.atan2(dir.x,dir.z);
    const closeCar=cars.some(c=>player.position.distanceTo(c.position)<4.2);
-   $('#interaction').textContent=closeCar?'TAP ACT TO ENTER VEHICLE':(!done&&player.position.distanceTo(marker.position)<4.5?'TAP ACT TO INVESTIGATE':'EXPLORE TOKYO // FIND THE SIGNAL');
+   $('#interaction').textContent=closeCar?'TAP ACT TO ENTER VEHICLE':(!done&&player.position.distanceTo(marker.position)<4.5?'TAP ACT TO INVESTIGATE':'EXPLORE VICE CITY // FIND THE SIGNAL');
   }
  }
  const focus=activeCar?activeCar.position:player.position;
