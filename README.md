@@ -36,5 +36,8 @@ Ren Takahashi returns to Vice City’s Shinjuku district after a mysterious bank
 ## Automated validation
 - GitHub Actions runs a Node.js ES-module syntax check on pushes and pull requests targeting `main`.
 
+## Update 0.5 engineering notes
+- Fixed a resize inconsistency so viewport changes preserve the active adaptive render scale instead of unexpectedly increasing mobile GPU load.
+
 ## Technical status
 This remains an evolving browser prototype, not a finished AAA open world. District visibility culling is not yet asynchronous asset streaming: the procedural city is still generated at startup, then distant groups are hidden to reduce rendering work. Collision is approximate and axis-aligned for buildings; vehicle collision uses a simplified circular footprint. Character animation is procedural. Browser runtime testing and physical-device profiling have not yet been completed. Performance has not been measured on a physical Oppo A3s.
