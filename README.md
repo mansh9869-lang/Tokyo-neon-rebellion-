@@ -1,12 +1,14 @@
 # VICE LEGACY
 A cinematic third-person open-world browser prototype set in a futuristic Tokyo-inspired city, 2042.
 
-## Shinjuku District Update 0.3
-- Added a Shinjuku-inspired station entrance, neon side-street storefronts, illuminated signage and an elevated transit silhouette.
-- Added named local NPC profiles with role labels, proximity-based interaction prompts and reusable dialogue data.
-- Added procedural idle/walk limb animation for the player and pedestrian NPCs.
-- Retained the existing procedural city grid, park, distant mountain ridge, vehicles, story objective and mobile controls.
-- Preserved adaptive rendering: reduced pixel ratio, disabled shadows and a smaller pedestrian population on mobile/low-power devices.
+## Open World Systems Update 0.4
+- Added distance-based district visibility culling: distant building groups are hidden outside the active radius while nearby streets remain visible.
+- Added building collision volumes for the player and arcade vehicles, including axis-separated player movement so the character can slide along walls.
+- Replaced repeated individual facade-window meshes with per-building instanced meshes to reduce draw calls.
+- Added NPC visibility and simulation distance limits. Pedestrians outside the active radius stop updating; distant NPCs are hidden.
+- Added adaptive render resolution that lowers pixel ratio when sustained frame rate drops and gradually restores it when performance recovers.
+- Mobile/low-power devices use a low-power GPU preference, disabled antialiasing and shadows, and a reduced initial render scale.
+- Retained Shinjuku landmarks, named NPC dialogue, procedural character animation, vehicles, story objective and mobile controls.
 
 ## Existing prototype systems
 - Third-person exploration with keyboard and mobile touch controls.
@@ -29,4 +31,4 @@ Serve this folder with a static HTTP server. ES modules require HTTP; opening in
 Ren Takahashi returns to Vice City’s Shinjuku district after a mysterious bank incident. A hidden memory fragment leads him to Akira Mori, who warns that someone else is tracking the signal. The next lead points toward an abandoned metro terminal.
 
 ## Technical status
-This remains an evolving browser prototype, not a finished AAA open world. The district landmarks, NPCs, character rigs and vehicles are procedural approximations. The character animation is procedural rather than captured or skeletal animation from a production character rig. Advanced collision, mission branching, audio, detailed authored assets, browser runtime testing and physical-device testing remain future work. Mobile quality is deliberately scaled down. Performance has not been measured on a physical Oppo A3s.
+This remains an evolving browser prototype, not a finished AAA open world. District visibility culling is not yet asynchronous asset streaming: the procedural city is still generated at startup, then distant groups are hidden to reduce rendering work. Collision is approximate and axis-aligned for buildings; vehicle collision uses a simplified circular footprint. Character animation is procedural. Browser runtime testing and physical-device profiling have not yet been completed. Performance has not been measured on a physical Oppo A3s.
