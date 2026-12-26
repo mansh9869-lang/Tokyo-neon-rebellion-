@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <meta name="theme-color" content="#080d18" />
-  <meta name="description" content="TOKYO: NEON REBELLION — a cinematic third-person open-world prototype." />
-  <title>TOKYO: NEON REBELLION</title>
+  <meta name="description" content="VICE LEGACY — a cinematic third-person open-world prototype." />
+  <title>VICE LEGACY</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -13,15 +13,15 @@
 </head>
 <body>
   <div id="loading" class="loading-screen">
-    <div class="loading-mark">TNR<span> / 2042</span></div>
+    <div class="loading-mark">VL<span> / 2042</span></div>
     <div class="loading-line"><i></i></div>
-    <p>INITIALIZING TOKYO GRID</p>
+    <p>INITIALIZING VICE CITY</p>
   </div>
   <main id="game-shell">
-    <canvas id="game-canvas" aria-label="TOKYO: NEON REBELLION game world"></canvas>
+    <canvas id="game-canvas" aria-label="VICE LEGACY game world"></canvas>
     <div class="vignette"></div>
     <header class="topbar">
-      <div class="brand">TOKYO <b>:</b> NEON REBELLION</div>
+      <div class="brand">VICE <b>:</b> LEGACY</div>
       <div class="chapter">CHAPTER 01 <span> / </span> THE LAST DEPOSIT</div>
     </header>
     <section class="mission-panel">
@@ -30,18 +30,19 @@
       <p id="objective-copy">Reach the glowing marker and uncover the first fragment.</p>
       <div class="objective-progress"><i id="progress-fill"></i></div>
     </section>
-    <div class="minimap"><div class="map-grid"></div><div class="map-player"></div><div class="map-marker"></div><span>SHINJUKU // SECTOR 07</span></div>
-    <div class="status"><span class="status-dot"></span> TOKYO GRID ONLINE <b id="fps">60 FPS TARGET</b></div>
+    <div class="minimap"><div class="map-grid"></div><div class="map-player"></div><div class="map-marker"></div><span>TOKYO // SHINJUKU // SECTOR 07</span></div>
+    <div class="status"><span class="status-dot"></span> VICE CITY ONLINE <b id="fps">60 FPS TARGET</b></div>
     <div class="interaction" id="interaction">MOVE TO THE MARKER</div>
     <div class="controls-hint">WASD / ARROWS TO MOVE <span>•</span> DRAG TO LOOK <span>•</span> SHIFT TO SPRINT</div>
     <div class="touch-controls" id="touch-controls">
       <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
       <div class="look-pad" id="look-pad">LOOK</div>
       <button id="sprint" class="sprint-button">RUN</button>
-      <button id="interact" class="interact-button">ACT</button>\n      <button id="pulse" class="pulse-button">SCAN</button>
+      <button id="interact" class="interact-button">ACT</button>
+      <button id="pulse" class="pulse-button">SCAN</button>
     </div>
     <div class="intro-card" id="intro-card">
-      <div class="intro-kicker">TOKYO // 2042</div>
+      <div class="intro-kicker">VICE CITY // 2042</div>
       <h2>THE CITY HAS A<br><em>HIDDEN MEMORY.</em></h2>
       <p>One night. One impossible robbery. One message from someone who should be dead.</p>
       <button id="start-button">ENTER THE CITY <span>↗</span></button>
@@ -49,7 +50,7 @@
     </div>
     <div class="toast" id="toast" role="status"></div>
     <div class="dialogue" id="dialogue" aria-live="polite"></div>
-    <div class="world-label">SHINJUKU • OPEN WORLD BUILD 0.2</div>
+    <div class="world-label">VICE LEGACY • OPEN WORLD BUILD 0.2</div>
   </main>
   <script type="module" src="./game.js"></script>
 </body>
